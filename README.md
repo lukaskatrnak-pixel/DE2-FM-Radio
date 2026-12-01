@@ -153,8 +153,25 @@ DE2-FM-Radio/
 | `src/si4703.py` | Custom driver | Si4703 FM tuner, auto-seek, and RDS driver | Original project code (MIT), based on Silicon Labs AN230 & SparkFun hookup guide |
 
 ---
+## 6. Operating Instructions
 
-## 6. Testing Plan
+Before powering the Pico W, plug 3.5 mm headphones (or an AUX cable to a powered speaker) into the Si4703 jack, as the cable acts as the FM antenna. After running `src/main.py`, the receiver tunes to the first preset (`88.3 MHz`), sets the volume to `5`, and starts in **`VOL`** mode.
+
+### Controls (KY-040 Rotary Encoder)
+- **Press the encoder button** to cycle through operating modes: **`VOL` → `STN` → `SEEK`**.
+  - **`VOL` (Volume):** Rotate clockwise/counter-clockwise to adjust audio volume (`0`–`15`).
+  - **`STN` (Station Presets):** Rotate to switch between preconfigured Brno FM stations (`88.3`, `96.8`, `99.0`, `103.0`, `105.5`, `89.5`, `100.2 MHz`).
+  - **`SEEK` (Auto-Seek):** Rotate clockwise to automatically search for the next station up, or counter-clockwise to search down (the display shows `SEEKING...` during the search).
+
+### OLED Display
+The 1.3" SH1106 screen displays:
+- **Line 1:** Decoded RDS station name (or `PICO FM RADIO` until RDS data is received).
+- **Line 2:** Currently tuned frequency in MHz.
+- **Line 3:** Signal strength (`RSSI`), refreshed automatically every second.
+- **Line 4:** Current volume level (`0`–`15`) and active control mode (`VOL`, `STN`, or `SEEK`).
+
+
+## 7. Testing Plan
 
 1. Verify 3.3 V power and common ground wiring.
 2. Scan both I2C buses (`tests/test_i2c_scan.py`); confirm `0x10` (Si4703) on I2C0 and `0x3C` (OLED SH1106) on I2C1.
@@ -192,7 +209,7 @@ DE2-FM-Radio/
   </tr>
 </table>
 
-## 7. Project Progress & Checklist
+## 8. Project Progress & Checklist
 
 - [x] **Hardware:** Breadboard assembly and basic wiring.
 - [x] **Drivers:** MicroPython classes (`Si4703`, `SH1106_I2C`, `OLEDUI`, `RotaryEncoder`).
