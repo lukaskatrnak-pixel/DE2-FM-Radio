@@ -7,8 +7,8 @@ This pinout matches the current hardware configuration defined in `src/config.py
 | **Si4703 FM Tuner** | SDIO (SDA) | `GP4` | Pin 6 | `I2C0` (100 kHz, addr `0x10`) | 3.3 V (Pin 36) |
 | **Si4703 FM Tuner** | SCLK (SCL) | `GP5` | Pin 7 | `I2C0` (100 kHz, addr `0x10`) | 3.3 V (Pin 36) |
 | **Si4703 FM Tuner** | RST | `GP18` | Pin 24 | Digital OUT (2-wire I²C init) | — |
-| **OLED 128×64** | SDA | `GP2` | Pin 4 | `I2C1` (400 kHz, addr `0x3C` / `0x3D`) | 3.3 V (Pin 36) |
-| **OLED 128×64** | SCL (SCK) | `GP3` | Pin 5 | `I2C1` (400 kHz, addr `0x3C` / `0x3D`) | 3.3 V (Pin 36) |
+| **OLED 1.3" (SH1106)** | SDA | `GP2` | Pin 4 | `I2C1` (400 kHz, addr `0x3C` / `0x3D`) | 3.3 V (Pin 36) |
+| **OLED 1.3" (SH1106)** | SCL (SCK) | `GP3` | Pin 5 | `I2C1` (400 kHz, addr `0x3C` / `0x3D`) | 3.3 V (Pin 36) |
 | **KY-040 Encoder** | CLK | `GP14` | Pin 19 | Digital IN (`Pin.PULL_UP`) | 3.3 V (Pin 36) |
 | **KY-040 Encoder** | DT | `GP15` | Pin 20 | Digital IN (`Pin.PULL_UP`) | — |
 | **KY-040 Encoder** | SW | `GP16` | Pin 21 | Digital IN (`Pin.PULL_UP`) | — |
