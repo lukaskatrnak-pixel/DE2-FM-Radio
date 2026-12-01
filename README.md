@@ -58,11 +58,11 @@ The **FM Radio Receiver** is based on the **Raspberry Pi Pico W** running MicroP
 | Component | Description / Specifications | Interface / Protocol |
 |---|---|---|
 | [**Raspberry Pi Pico W**](https://datasheets.raspberrypi.com/picow/pico-w-datasheet.pdf) | RP2040 microcontroller, 3.3 V logic | Core controller |
-| [**FM Module**](https://cdn.sparkfun.com/assets/f/0/9/0/1/Si4702-03-C19-1.pdf) | Silicon Labs Si4703 FM Tuner breakout (`0x10`) | I2C0 (100 kHz) + RST |
-| [**Display**](https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf) | OLED 128x64 px (`0x3C` / `0x3D`) *(TODO: sjednotit SSD1306 vs. SH1106 s `oled_ui.py`)* | I2C1 (400 kHz) |
+| **Pico IO Expansion Shield** | GPIO breakout board for Raspberry Pi Pico W | 3.3 V / GND distribution & pin headers |
+| [**FM Module**](https://cdn.sparkfun.com/assets/f/0/9/0/1/Si4702-03-C19-1.pdf) | Silicon Labs Si4703 FM Tuner breakout (`HW-322`, `0x10`) | I2C0 (100 kHz) + RST |
+| [**Display**](https://cdn.velleman.eu/downloads/29/infosheets/sh1106_datasheet.pdf) | 1.3" OLED 128x64 px, SH1106 (`0x3C`) | I2C1 (400 kHz) |
 | [**Rotary Encoder**](https://www.handsontec.com/dataspecs/module/Rotary%20Encoder.pdf) | KY-040 with push-button | Digital GPIO (`PULL_UP`) |
 | **Audio Output** | Headphones / powered speaker (3.5 mm jack) | Analog audio from Si4703 |
-
 ### Block & Wiring Diagram
 
 ![System Block Diagram](images/block_diagram.svg)
@@ -74,15 +74,15 @@ The **FM Radio Receiver** is based on the **Raspberry Pi Pico W** running MicroP
 
 ### Pin Mapping (matches `src/config.py`)
 
-All modules operate on **3.3 V logic** powered from Pico pin `3V3(OUT)` (Pin 36) and share a **common GND**. Never connect a speaker directly to a Pico GPIO pin.
+All modules operate on **3.3 V logic** powered from Pico pin `3V3(OUT)` (Pin 36) via the expansion shield and share a **common GND**. Never connect a speaker directly to a Pico GPIO pin.
 
 | Module | Signal | Pico GPIO | Physical Pin | Bus / Mode |
 |---|---|---|---|---|
 | **Si4703** | SDIO (SDA) | `GP4` | Pin 6 | `I2C0` (100 kHz) |
 | **Si4703** | SCLK (SCL) | `GP5` | Pin 7 | `I2C0` (100 kHz) |
 | **Si4703** | RST | `GP18` | Pin 24 | Digital OUT |
-| **OLED 128x64** | SDA | `GP2` | Pin 4 | `I2C1` (400 kHz) |
-| **OLED 128x64** | SCL / SCK | `GP3` | Pin 5 | `I2C1` (400 kHz) |
+| **OLED 1.3" (SH1106)** | SDA | `GP2` | Pin 4 | `I2C1` (400 kHz) |
+| **OLED 1.3" (SH1106)** | SCK (SCL) | `GP3` | Pin 5 | `I2C1` (400 kHz) |
 | **KY-040** | CLK | `GP14` | Pin 19 | Digital IN (`PULL_UP`) |
 | **KY-040** | DT | `GP15` | Pin 20 | Digital IN (`PULL_UP`) |
 | **KY-040** | SW | `GP16` | Pin 21 | Digital IN (`PULL_UP`) |
@@ -104,6 +104,7 @@ DE2-FM-Radio/
 │   ├── config.py             # GPIO pinout and radio constants
 │   ├── main.py               # Main application loop
 │   ├── si4703.py             # Si4703 I2C FM tuner driver class
+│   ├── sh1106_i2c.py         # SH1106 I2C OLED display driver
 │   ├── oled_ui.py            # OLED display UI wrapper class
 │   ├── rotary_encoder.py     # KY-040 rotary encoder class
 │   └── presets.py            # Station presets (placeholder)
@@ -114,18 +115,19 @@ DE2-FM-Radio/
     └── test_radio.py
 ```
 
----
+
 
 ## 5. Software Architecture, Timing & Libraries
 
 ### Software Modules
 - `src/config.py` — centralized GPIO configuration, I2C parameters, and FM band limits.
 - `src/si4703.py` — `Si4703` driver class (2-wire I2C init sequence, tuning, volume, RSSI readout).
+- `src/sh1106_i2c.py` — low-level I2C driver for the 1.3" SH1106 128x64 OLED display.
 - `src/oled_ui.py` — `OLEDUI` class for rendering frequency, RSSI, volume, and active mode.
 - `src/rotary_encoder.py` — `RotaryEncoder` class for reading rotation steps and debounced button presses.
 - `src/presets.py` — saved station list *(in progress — placeholder list only)*.
 - `src/main.py` — main application integrating tuner, encoder, and display.
-
+  
 ### Task Timing & Concurrency
 - **Current prototype (`src/main.py`):** Polls the encoder every **5 ms**, applies tuning/volume changes on input, and refreshes RSSI + OLED display every **1000 ms** (or immediately on change).
 - **Planned non-blocking design (`uasyncio` + IRQ):** *(TODO: přepsat `rotary_encoder.py` a `main.py` podle této tabulky)*
@@ -141,11 +143,12 @@ DE2-FM-Radio/
 
 | Library / Module | Type | Purpose | Source / License |
 |---|---|---|---|
-| **MicroPython v1.22+** | Firmware | Runtime for Raspberry Pi Pico W (RP2040) | micropython.org (MIT) |
+| **MicroPython v1.XX.X** *(TODO: doplnit přesnou verzi z `os.uname()`)* | Firmware | Runtime for Raspberry Pi Pico W (RP2040) | micropython.org (MIT) |
 | `machine` (`Pin`, `I2C`) | Built-in | GPIO, hardware I2C0/I2C1, interrupts | MicroPython stdlib |
 | `time` (`sleep_ms`, `ticks_ms`, `ticks_diff`) | Built-in | Reset timing and button debouncing | MicroPython stdlib |
+| `framebuf` | Built-in | Framebuffer graphics primitives for OLED display | MicroPython stdlib |
 | `uasyncio` | Built-in | Cooperative multitasking *(planned)* | MicroPython stdlib |
-| `ssd1306.py` *(nebo `sh1106.py`)* | Third-party | Low-level I2C OLED display driver | *(TODO: doplnit přesný odkaz na zdroj a licenci + návod na nahrání na Pico)* |
+| `src/sh1106_i2c.py` | Local / Third-party | Low-level I2C driver for SH1106 128x64 OLED display | *(TODO: doplnit přesný odkaz na zdroj a licenci, nebo uvést jako vlastní driver)* |
 
 ---
 
