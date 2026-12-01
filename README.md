@@ -23,7 +23,7 @@ FM Radio Receiver embedded systems term project for the **Digital Electronics 2 
 This project develops a compact FM receiver with digital tuning. A **Raspberry Pi Pico W** controls an **Si4703 FM tuner** through I2C. A rotary encoder provides volume, preset, and seek control, while an OLED display presents frequency, RDS station name, volume, mode, and signal strength (RSSI).
 
 ### Problem Statement
-> *[TODO: Popsat projekt v angličtině.]*
+Simple analog FM receivers lack precise digital frequency control, visual feedback about signal quality or station identity (RDS), and convenient switching between preset stations. Designing a compact digital FM receiver on a microcontroller requires coordinating separate communication buses, handling mechanical user input reliably without contact bounce, and updating status information (RSSI and RDS) continuously without disrupting audio playback or interface responsiveness.
 
 ### Solution Summary
 The **FM Radio Receiver** is based on the **Raspberry Pi Pico W** running MicroPython. It:
