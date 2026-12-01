@@ -211,11 +211,11 @@ The 1.3" SH1106 screen displays:
 
 ## 8. Project Progress & Checklist
 
-- [x] **Hardware:** Breadboard assembly and basic wiring.
-- [x] **Drivers:** MicroPython classes (`Si4703`, `SH1106_I2C`, `OLEDUI`, `RotaryEncoder`).
-- [x] **Integration:** Working loop in `main.py` (`VOL`, `STN` presets, `SEEK`, RDS, and OLED display).
-- [x] **Design:** Finalize schematic (`images/schema.svg`) and unify `docs/pin_mapping.md`.
-- [ ] **Multitasking:** Refactor `main.py` and `rotary_encoder.py` to `uasyncio` + IRQ.
-- [ ] **Extensions:** Manual `TUNE` mode and persistent presets in `src/presets.py` (optional).
-- [ ] **Documentation:** Sphinx API docs setup (`docs/conf.py`, `docs/index.rst`).
-- [ ] **Deliverables:** Final README, test results, A3 poster, and 1–2 min demo video.
+- [x] **Hardware:** Breadboard assembly on DFRobot Gravity Expansion Board and verified wiring.
+- [x] **Drivers:** Reusable MicroPython classes (`Si4703`, `SH1106_I2C`, `OLEDUI`, `RotaryEncoder`).
+- [x] **Component Testing:** Standalone verification scripts (`test_i2c_scan.py`, `test_encoder.py`, `test_display.py`, `test_radio.py`, `test_seek_rds.py`).
+- [x] **Integration:** Complete working application in `main.py` with `VOL`, `STN`, and `SEEK` modes and `ticks_ms()` periodic polling.
+- [x] **Extensions:** Station presets, automatic station seek (`SEEK`), and live RDS station name decoding.
+- [x] **Design:** Block diagram, finalized schematic (`images/schema.svg`), and unified pin mapping.
+- [ ] **Documentation:** Sphinx API docs setup (`docs/conf.py`, `docs/index.rst`) and final README polish.
+- [ ] **Deliverables:** A3 poster and 1–2 min demonstration video.
