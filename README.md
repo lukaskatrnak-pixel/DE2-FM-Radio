@@ -57,11 +57,12 @@ The **FM Radio Receiver** is based on the **Raspberry Pi Pico W** running MicroP
 | Component | Description / Specifications | Interface / Protocol |
 |---|---|---|
 | [**Raspberry Pi Pico W**](https://datasheets.raspberrypi.com/picow/pico-w-datasheet.pdf) | RP2040 microcontroller, 3.3 V logic | Core controller |
-| **Pico IO Expansion Shield** | GPIO breakout board for Raspberry Pi Pico W | 3.3 V / GND distribution & pin headers |
+| [**DFRobot Gravity: Expansion Board**](https://www.dfrobot.com/product-2393.html) | IO expansion board for Raspberry Pi Pico W | 3.3 V / GND distribution & pin headers |
 | [**FM Module**](https://cdn.sparkfun.com/assets/f/0/9/0/1/Si4702-03-C19-1.pdf) | Silicon Labs Si4703 FM Tuner breakout (`HW-322`, `0x10`) | I2C0 (100 kHz) + RST |
 | [**Display**](https://cdn.velleman.eu/downloads/29/infosheets/sh1106_datasheet.pdf) | 1.3" OLED 128x64 px, SH1106 (`0x3C`) | I2C1 (400 kHz) |
 | [**Rotary Encoder**](https://www.handsontec.com/dataspecs/module/Rotary%20Encoder.pdf) | KY-040 with push-button | Digital GPIO (`PULL_UP`) |
 | **Audio Output** | Headphones / powered speaker (3.5 mm jack) | Analog audio from Si4703 |
+
 
 ### Block & Wiring Diagram
 
