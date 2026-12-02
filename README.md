@@ -144,7 +144,7 @@ DE2-FM-Radio/
 
 | Library / Module | Type | Purpose | Source / License |
 |---|---|---|---|
-| **MicroPython v1.XX.X** *(TODO: doplnit přesnou verzi z `os.uname()`)* | Firmware | Runtime for Raspberry Pi Pico W (RP2040) | micropython.org (MIT) |
+| **MicroPython v1.29.0** | Firmware | Runtime for Raspberry Pi Pico W (RP2040) | micropython.org (MIT) |
 | `machine` (`Pin`, `I2C`) | Built-in | GPIO, hardware I2C0/I2C1 | MicroPython stdlib |
 | `time` (`sleep_ms`, `ticks_ms`, `ticks_diff`) | Built-in | Reset timing, polling intervals, and button debouncing | MicroPython stdlib |
 | `framebuf` (`FrameBuffer`, `MONO_VLSB`) | Built-in | Graphics framebuffer used by `SH1106_I2C` | MicroPython stdlib |
