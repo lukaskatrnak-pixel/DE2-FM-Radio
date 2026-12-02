@@ -217,5 +217,5 @@ The 1.3" SH1106 screen displays:
 - [x] **Integration:** Complete working application in `main.py` with `VOL`, `STN`, and `SEEK` modes and `ticks_ms()` periodic polling.
 - [x] **Extensions:** Station presets, automatic station seek (`SEEK`), and live RDS station name decoding.
 - [x] **Design:** Block diagram, finalized schematic (`images/schema.svg`), and unified pin mapping.
-- [ ] **Documentation:** Sphinx API docs setup (`docs/conf.py`, `docs/index.rst`) and final README polish.
+- [ ] **Documentation:** Sphinx API docs setup (`docs/conf.py`, `docs/index.rst`) and final README.
 - [ ] **Deliverables:** A3 poster and 1–2 min demonstration video.
