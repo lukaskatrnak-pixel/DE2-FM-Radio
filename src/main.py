@@ -1,24 +1,39 @@
-"""Pico FM radio.
+"""Pico FM radio main application.
 
-Press the knob to change mode: VOL (volume) -> STN (presets) -> SEEK (auto search).
-The RDS station name is shown on the OLED when the station broadcasts it.
+Press the rotary encoder knob to cycle modes: ``VOL`` (volume) -> ``STN``
+(presets) -> ``SEEK`` (auto search). The decoded RDS station name is shown on
+the OLED whenever broadcast by the tuned station.
 """
+import sys
 from time import sleep_ms, ticks_ms, ticks_diff
 import config
 from si4703 import Si4703
 from rotary_encoder import RotaryEncoder
 from oled_ui import OLEDUI
 
-# Station presets (MHz): strong Brno stations (checked by RSSI).
+#: Preconfigured Brno FM station presets in MHz (verified by RSSI).
 PRESETS = [88.3, 96.8, 99.0, 103.0, 105.5, 89.5, 100.2]
+#: Available encoder operating modes cycled by the push-button.
 MODES = ('VOL', 'STN', 'SEEK')
 
-VOL_MIN, VOL_MAX = 0, 15
+#: Minimum supported Si4703 audio volume level (mute).
+VOL_MIN = 0
+#: Maximum supported Si4703 audio volume level.
+VOL_MAX = 15
+#: Periodic OLED / RSSI refresh interval in milliseconds.
 REFRESH_MS = 1000
+#: RDS polling interval in milliseconds.
 RDS_POLL_MS = 25
 
 
 def main():
+    """Initialize peripherals and run the 5 ms FM radio control loop.
+
+    Instantiates :class:`si4703.Si4703`, :class:`rotary_encoder.RotaryEncoder`,
+    and :class:`oled_ui.OLEDUI`, tunes to the first entry in :data:`PRESETS`,
+    and continuously polls user input, updates RDS every :data:`RDS_POLL_MS`,
+    and refreshes the OLED on state changes or every :data:`REFRESH_MS`.
+    """
     radio = Si4703()
     enc = RotaryEncoder()
     display = OLEDUI()
@@ -84,4 +99,5 @@ def main():
         sleep_ms(5)
 
 
-main()
+if 'sphinx' not in sys.modules:
+    main()

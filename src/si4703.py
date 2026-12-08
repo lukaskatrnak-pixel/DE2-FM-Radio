@@ -9,11 +9,43 @@ import config
 
 
 class Si4703:
+    """Driver for the Silicon Labs Si4703 I2C FM tuner breakout.
+
+    Handles 2-wire I2C initialization, frequency tuning (87.5--108.0 MHz,
+    100 kHz European spacing, 50 us de-emphasis), volume control, RSSI readout,
+    hardware auto-seek, and RDS Program Service (PS) station name decoding.
+
+    Pin assignments and default radio parameters are read from :mod:`config`.
+
+    Example::
+
+        from si4703 import Si4703
+
+        radio = Si4703()
+        radio.set_frequency(99.0)
+        radio.set_volume(6)
+        rssi = radio.signal_strength()
+    """
+
+    #: 7-bit I2C address of the Si4703 tuner (defaults to :data:`config.RADIO_ADDRESS`).
     ADDRESS = config.RADIO_ADDRESS
 
     def __init__(self):
+        """Reset the Si4703 into 2-wire I2C mode and initialize FM reception.
+
+        Configures the internal oscillator, 50 us European de-emphasis, RDS
+        decoding, 87.5--108.0 MHz band with 100 kHz spacing, initial volume
+        (:data:`config.START_VOLUME`), seek threshold (:data:`config.SEEK_THRESHOLD`),
+        and tunes to :data:`config.START_FREQUENCY`.
+
+        :raises OSError: If the Si4703 does not acknowledge at :attr:`ADDRESS`
+            or if initial tuning times out.
+        """
+        #: Local shadow copy of the sixteen 16-bit Si4703 registers (``0x00``--``0x0F``).
         self.registers = [0] * 16
+        #: Configured :class:`machine.I2C` bus instance on :data:`config.I2C_ID`.
         self.i2c = None
+        #: 8-byte ASCII buffer holding the decoded RDS Program Service station name.
         self.ps = [32] * 8            # RDS program service name (8 ASCII chars)
         self._reset_into_i2c()
         self._initialize()
@@ -79,6 +111,18 @@ class Si4703:
         raise OSError('Si4703 tuning timeout; check wiring and antenna')
 
     def set_frequency(self, mhz):
+        """Tune the receiver to a specific FM frequency.
+
+        Clamps ``mhz`` to the configured band limits (:data:`config.FREQ_MIN`
+        to :data:`config.FREQ_MAX`), resets the cached RDS buffer :attr:`ps`,
+        and waits for the hardware ``STC`` completion flag.
+
+        :param mhz: Target FM frequency in MHz (e.g., ``99.0``).
+        :type mhz: float
+        :return: Clamped and rounded tuned frequency in MHz.
+        :rtype: float
+        :raises OSError: If tuning does not complete within the 1.5 s timeout.
+        """
         mhz = round(max(config.FREQ_MIN, min(config.FREQ_MAX, mhz)), 1)
         self.ps = [32] * 8                # new station: forget the old RDS name
         channel = int(round((mhz - 87.5) * 10))
@@ -94,10 +138,24 @@ class Si4703:
         return mhz
 
     def signal_strength(self):
+        """Read the Received Signal Strength Indicator (RSSI).
+
+        :return: Current RSSI value from register ``0x0A`` (typical range ``0``--``75``).
+        :rtype: int
+        :raises OSError: If the I2C read transaction fails.
+        """
         self._read()
         return self.registers[0x0A] & 0xFF
 
     def set_volume(self, value):
+        """Set the internal audio amplifier volume level.
+
+        :param value: Desired volume level clamped to ``0`` (mute) through ``15`` (maximum).
+        :type value: int
+        :return: Clamped volume level written to register ``0x05``.
+        :rtype: int
+        :raises OSError: If the I2C register update fails.
+        """
         value = max(0, min(15, int(value)))
         self._read()
         self.registers[0x05] = (self.registers[0x05] & ~0x000F) | value
@@ -105,9 +163,17 @@ class Si4703:
         return value
 
     def seek(self, up=True):
-        """Seek the next station above (up=True) or below the current frequency.
+        """Seek the next valid FM station above or below the current frequency.
 
-        Wraps around the band. Returns (frequency_mhz, found).
+        Wraps around the band edges (87.5 / 108.0 MHz), clears the cached RDS
+        name, and stops on the first channel exceeding :data:`config.SEEK_THRESHOLD`.
+
+        :param up: ``True`` to seek upward in frequency, ``False`` to seek downward.
+        :type up: bool
+        :return: Tuple ``(frequency_mhz, found)``, where ``found`` is ``False``
+            if the ``SF/BL`` (seek fail / band limit) flag was asserted.
+        :rtype: tuple[float, bool]
+        :raises OSError: If seeking does not complete within the 10 s timeout.
         """
         self.ps = [32] * 8
         self._read()
@@ -127,7 +193,15 @@ class Si4703:
         return round(87.5 + channel * 0.1, 1), found
 
     def read_rds(self):
-        """Poll RDS; collect the 8-character station name (group types 0A/0B)."""
+        """Poll RDS registers and collect the 8-character station name.
+
+        Checks the ``RDSR`` ready flag in register ``0x0A``, rejects groups with
+        uncorrectable errors in blocks B or D, and extracts 2-character Program
+        Service segments from group types ``0A`` and ``0B`` into :attr:`ps`.
+        Use :meth:`station_name` to retrieve the assembled string.
+
+        :raises OSError: If the I2C read transaction fails.
+        """
         self._read()
         r = self.registers
         if not (r[0x0A] & 0x8000):                        # RDSR: no new group yet
@@ -142,5 +216,10 @@ class Si4703:
                 self.ps[addr * 2 + i] = char
 
     def station_name(self):
-        """Return the RDS station name, or '' if nothing was decoded yet."""
+        """Return the currently decoded RDS station name.
+
+        :return: Trimmed RDS Program Service name (up to 8 ASCII characters),
+            or ``''`` if no valid characters have been decoded yet.
+        :rtype: str
+        """
         return ''.join(chr(c) for c in self.ps).strip()

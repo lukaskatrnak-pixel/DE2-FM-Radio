@@ -5,7 +5,23 @@ import config
 
 
 class RotaryEncoder:
+    """Polled driver for a KY-040 rotary encoder with integrated push-button.
+
+    Configures :data:`config.ENC_CLK`, :data:`config.ENC_DT`, and
+    :data:`config.ENC_SW` as digital inputs with internal ``Pin.PULL_UP``
+    resistors. Intended to be sampled periodically from the main loop via
+    :meth:`read` without GPIO interrupt heap allocations.
+
+    Example::
+
+        from rotary_encoder import RotaryEncoder
+
+        enc = RotaryEncoder()
+        step, pressed = enc.read()
+    """
+
     def __init__(self):
+        """Initialize the encoder GPIO pins and reference state variables."""
         self.clk = Pin(config.ENC_CLK, Pin.IN, Pin.PULL_UP)
         self.dt = Pin(config.ENC_DT, Pin.IN, Pin.PULL_UP)
         self.sw = Pin(config.ENC_SW, Pin.IN, Pin.PULL_UP)
@@ -14,7 +30,16 @@ class RotaryEncoder:
         self.last_press_ms = ticks_ms()
 
     def read(self):
-        """Return (step, pressed), step is -1, 0, or +1."""
+        """Sample rotation steps and debounced push-button clicks.
+
+        Detects falling edges on ``CLK`` to determine clockwise (``+1``) or
+        counter-clockwise (``-1``) rotation using ``DT``, and applies a 200 ms
+        software debounce window to falling edges on ``SW``.
+
+        :return: Tuple ``(step, pressed)``, where ``step`` is ``-1``, ``0``, or
+            ``+1``, and ``pressed`` is ``True`` on a debounced button press.
+        :rtype: tuple[int, bool]
+        """
         step = 0
         current = self.clk.value()
         if current != self.last_clk and current == 0:
