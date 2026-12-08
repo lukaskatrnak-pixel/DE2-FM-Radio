@@ -8,7 +8,7 @@ FM Radio Receiver embedded systems term project for the **Digital Electronics 2 
 
 ### Presentation & Deliverables
 * **Project Poster (A3):** [docs/poster.pdf](docs/poster.pdf) *(to be added)*
-* **Demonstration Video (1–2 min):** [Watch Demo Video](https://youtu.be/REPLACE_WITH_VIDEO_LINK) *(to be added)*
+* **Demonstration Video:** [Watch Demo Video](https://youtu.be/GRgLFLtUM10)
 * **Step-by-Step Guide:** [docs/how_it_works.md](docs/how_it_works.md)
 
 ---
