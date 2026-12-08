@@ -1,8 +1,9 @@
 API Reference
 =============
 
-This page documents the public interfaces of the reusable MicroPython hardware
-component classes and configuration constants.
+This page documents the public interfaces of the custom MicroPython hardware
+drivers, user interface wrapper, hardware configuration constants, and main
+application loop.
 
 Si4703 FM Tuner Driver
 ----------------------
@@ -40,5 +41,12 @@ Hardware Configuration
 ----------------------
 
 .. automodule:: config
+   :members:
+   :undoc-members:
+
+Main Application
+----------------
+
+.. automodule:: main
    :members:
    :undoc-members:
