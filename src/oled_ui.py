@@ -22,6 +22,10 @@ class OLEDUI:
     def __init__(self, i2c=None):
         """Initialize the I2C bus (if not provided) and detect the OLED display.
 
+        Scans the I2C bus for ``0x3C`` or ``0x3D`` and instantiates
+        :class:`sh1106_i2c.SH1106_I2C` using :data:`config.OLED_WIDTH` and
+        :data:`config.OLED_HEIGHT`.
+
         :param i2c: Optional pre-configured :class:`machine.I2C` instance.
             When ``None``, creates ``I2C1`` at 400 kHz using pins
             :data:`config.OLED_SDA` and :data:`config.OLED_SCL`.
@@ -42,6 +46,10 @@ class OLEDUI:
 
     def render(self, frequency, volume, rssi, mode, name=''):
         """Render the 4-line FM radio status screen and call :meth:`sh1106_i2c.SH1106_I2C.show`.
+
+        Draws four lines at vertical positions ``y = 0, 18, 36, 52``:
+        decoded RDS name (or ``'PICO FM RADIO'``), frequency in MHz, RSSI value,
+        and current volume with active mode.
 
         :param frequency: Currently tuned FM frequency in MHz.
         :type frequency: float
@@ -65,6 +73,9 @@ class OLEDUI:
 
     def message(self, text):
         """Show a short centered status text (for example while seeking).
+
+        Clears the framebuffer, writes ``text`` at ``(0, 28)``, and refreshes
+        the screen via :meth:`sh1106_i2c.SH1106_I2C.show`.
 
         :param text: Short status message string (e.g., ``'SEEKING...'``).
         :type text: str

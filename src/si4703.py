@@ -33,10 +33,11 @@ class Si4703:
     def __init__(self):
         """Reset the Si4703 into 2-wire I2C mode and initialize FM reception.
 
-        Configures the internal oscillator, 50 us European de-emphasis, RDS
-        decoding, 87.5--108.0 MHz band with 100 kHz spacing, initial volume
+        Calls :meth:`_reset_into_i2c` followed by :meth:`_initialize`, configuring
+        the internal oscillator, 50 us European de-emphasis, RDS decoding,
+        87.5--108.0 MHz band with 100 kHz spacing, initial volume
         (:data:`config.START_VOLUME`), seek threshold (:data:`config.SEEK_THRESHOLD`),
-        and tunes to :data:`config.START_FREQUENCY`.
+        and tuning to :data:`config.START_FREQUENCY`.
 
         :raises OSError: If the Si4703 does not acknowledge at :attr:`ADDRESS`
             or if initial tuning times out.
@@ -51,6 +52,15 @@ class Si4703:
         self._initialize()
 
     def _reset_into_i2c(self):
+        """Place the Si4703 into 2-wire I2C mode and verify bus presence.
+
+        Holds ``SDIO`` (:data:`config.I2C_SDA`) low while releasing ``RST``
+        (:data:`config.RADIO_RST`) so the chip selects 2-wire I2C mode (with
+        ``SEN`` pulled high on the breakout PCB), then initializes ``I2C0`` at
+        :data:`config.I2C_FREQ` and scans for :attr:`ADDRESS`.
+
+        :raises OSError: If ``0x10`` is not found during ``i2c.scan()``.
+        """
         # Pull SDIO low while reset is released: selects 2-wire mode.
         # On this breakout, SEN is already pulled up on the PCB.
         reset = Pin(config.RADIO_RST, Pin.OUT, value=0)
@@ -68,6 +78,14 @@ class Si4703:
             raise OSError('Si4703 not found at I2C address 0x10')
 
     def _read(self):
+        """Read all sixteen 16-bit registers from the Si4703 into :attr:`registers`.
+
+        The Si4703 does not use a register address byte; reads always return
+        32 big-endian bytes starting at register ``0x0A`` through ``0x0F`` and
+        wrapping around ``0x00`` through ``0x09``.
+
+        :raises OSError: If the I2C read transaction fails.
+        """
         # Read 0x0A...0x0F then 0x00...0x09 (no register address byte).
         data = self.i2c.readfrom(self.ADDRESS, 32)
         for n in range(16):
@@ -75,6 +93,14 @@ class Si4703:
             self.registers[index] = (data[2*n] << 8) | data[2*n+1]
 
     def _write(self):
+        """Write configuration registers ``0x02`` through ``0x07`` to the Si4703.
+
+        Writes to the Si4703 always begin implicitly at register ``0x02`` and
+        transmit 12 big-endian bytes covering ``0x02``--``0x07`` from the local
+        shadow array :attr:`registers`.
+
+        :raises OSError: If the I2C write transaction fails.
+        """
         # Writes always begin at register 0x02, continuing through 0x07.
         data = bytearray(12)
         for i, reg in enumerate(range(0x02, 0x08)):
@@ -84,6 +110,16 @@ class Si4703:
         self.i2c.writeto(self.ADDRESS, data)
 
     def _initialize(self):
+        """Configure oscillator, European FM parameters, volume, seek threshold, and RDS.
+
+        Enables the internal crystal oscillator (``0x07 = 0x8100``, 500 ms settle),
+        powers up and unmutes the receiver (``0x02 = 0x4001``), selects 50 us
+        de-emphasis and RDS (``0x04``), configures the 87.5--108.0 MHz band with
+        100 kHz spacing, initial volume, and ``SEEKTH`` (``0x05``), then tunes to
+        :data:`config.START_FREQUENCY`.
+
+        :raises OSError: If I2C communication or initial tuning fails.
+        """
         self._read()
         # Enable internal oscillator, then wait for stabilization.
         self.registers[0x07] = 0x8100
@@ -102,6 +138,18 @@ class Si4703:
         self.set_frequency(config.START_FREQUENCY)
 
     def _wait_stc(self, required, timeout_ms=1500):
+        """Poll the ``STC`` (Seek/Tune Complete) flag until it matches ``required``.
+
+        Reads status register ``0x0A`` every 10 ms and inspects bit 14 (``0x4000``)
+        using overflow-safe :func:`time.ticks_diff`.
+
+        :param required: Expected boolean state of the ``STC`` flag (``True`` to
+            wait for completion, ``False`` to wait for reset after clearing ``TUNE``/``SEEK``).
+        :type required: bool
+        :param timeout_ms: Maximum wait duration in milliseconds (default ``1500``).
+        :type timeout_ms: int
+        :raises OSError: If ``STC`` does not reach ``required`` before ``timeout_ms``.
+        """
         start = ticks_ms()
         while ticks_diff(ticks_ms(), start) < timeout_ms:
             self._read()
@@ -115,7 +163,9 @@ class Si4703:
 
         Clamps ``mhz`` to the configured band limits (:data:`config.FREQ_MIN`
         to :data:`config.FREQ_MAX`), resets the cached RDS buffer :attr:`ps`,
-        and waits for the hardware ``STC`` completion flag.
+        computes the 10-bit channel index ``(mhz - 87.5) * 10``, sets the ``TUNE``
+        bit (``0x8000``) in register ``0x03``, waits for ``STC``, and clears ``TUNE``
+        inside a ``finally`` block.
 
         :param mhz: Target FM frequency in MHz (e.g., ``99.0``).
         :type mhz: float
@@ -140,6 +190,9 @@ class Si4703:
     def signal_strength(self):
         """Read the Received Signal Strength Indicator (RSSI).
 
+        Refreshes the shadow registers via :meth:`_read` and masks the low byte
+        (bits ``7:0``) of status register ``0x0A``.
+
         :return: Current RSSI value from register ``0x0A`` (typical range ``0``--``75``).
         :rtype: int
         :raises OSError: If the I2C read transaction fails.
@@ -149,6 +202,9 @@ class Si4703:
 
     def set_volume(self, value):
         """Set the internal audio amplifier volume level.
+
+        Clamps ``value`` into ``0``--``15`` and updates bits ``3:0`` of register
+        ``0x05`` without altering band, spacing, or seek threshold bits.
 
         :param value: Desired volume level clamped to ``0`` (mute) through ``15`` (maximum).
         :type value: int
@@ -165,8 +221,11 @@ class Si4703:
     def seek(self, up=True):
         """Seek the next valid FM station above or below the current frequency.
 
-        Wraps around the band edges (87.5 / 108.0 MHz), clears the cached RDS
-        name, and stops on the first channel exceeding :data:`config.SEEK_THRESHOLD`.
+        Clears :attr:`ps`, configures band wrap-around (``SKMODE=0``), direction
+        (``SEEKUP``), and starts hardware seeking (``SEEK`` bit in register ``0x02``).
+        Stops on the first channel exceeding :data:`config.SEEK_THRESHOLD`, checks
+        the ``SF/BL`` flag (bit 13 of ``0x0A``), clears ``SEEK`` in ``finally``,
+        and decodes the resulting frequency from ``READCHAN`` (bits ``9:0`` of ``0x0B``).
 
         :param up: ``True`` to seek upward in frequency, ``False`` to seek downward.
         :type up: bool
@@ -195,10 +254,11 @@ class Si4703:
     def read_rds(self):
         """Poll RDS registers and collect the 8-character station name.
 
-        Checks the ``RDSR`` ready flag in register ``0x0A``, rejects groups with
-        uncorrectable errors in blocks B or D, and extracts 2-character Program
-        Service segments from group types ``0A`` and ``0B`` into :attr:`ps`.
-        Use :meth:`station_name` to retrieve the assembled string.
+        Checks the ``RDSR`` ready flag (bit 15 of ``0x0A``), rejects groups with
+        more than 1 error in block B or D (``BLERB``/``BLERD`` in ``0x0B``), filters
+        for group types ``0A``/``0B`` in ``RDSB`` (``0x0D``), and stores printable
+        ASCII pairs from ``RDSD`` (``0x0F``) at segment offset ``addr * 2`` in
+        :attr:`ps`. Call :meth:`station_name` to retrieve the assembled string.
 
         :raises OSError: If the I2C read transaction fails.
         """
@@ -217,6 +277,9 @@ class Si4703:
 
     def station_name(self):
         """Return the currently decoded RDS station name.
+
+        Converts the 8-byte ASCII buffer :attr:`ps` into a string and strips
+        leading and trailing spaces.
 
         :return: Trimmed RDS Program Service name (up to 8 ASCII characters),
             or ``''`` if no valid characters have been decoded yet.

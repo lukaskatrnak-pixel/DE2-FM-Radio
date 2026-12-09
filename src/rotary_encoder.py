@@ -21,7 +21,11 @@ class RotaryEncoder:
     """
 
     def __init__(self):
-        """Initialize the encoder GPIO pins and reference state variables."""
+        """Initialize the encoder GPIO pins and reference state variables.
+
+        Reads initial logic levels on ``CLK`` and ``SW`` and records the initial
+        debounce timestamp via :func:`time.ticks_ms`.
+        """
         self.clk = Pin(config.ENC_CLK, Pin.IN, Pin.PULL_UP)
         self.dt = Pin(config.ENC_DT, Pin.IN, Pin.PULL_UP)
         self.sw = Pin(config.ENC_SW, Pin.IN, Pin.PULL_UP)
@@ -32,9 +36,10 @@ class RotaryEncoder:
     def read(self):
         """Sample rotation steps and debounced push-button clicks.
 
-        Detects falling edges on ``CLK`` to determine clockwise (``+1``) or
-        counter-clockwise (``-1``) rotation using ``DT``, and applies a 200 ms
-        software debounce window to falling edges on ``SW``.
+        Detects falling edges on ``CLK`` (1 -> 0) and compares ``DT`` against
+        ``CLK`` to determine clockwise (``+1``) or counter-clockwise (``-1``)
+        rotation. Applies a 200 ms software debounce window using
+        :func:`time.ticks_diff` to falling edges on ``SW``.
 
         :return: Tuple ``(step, pressed)``, where ``step`` is ``-1``, ``0``, or
             ``+1``, and ``pressed`` is ``True`` on a debounced button press.

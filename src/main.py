@@ -30,9 +30,15 @@ def main():
     """Initialize peripherals and run the 5 ms FM radio control loop.
 
     Instantiates :class:`si4703.Si4703`, :class:`rotary_encoder.RotaryEncoder`,
-    and :class:`oled_ui.OLEDUI`, tunes to the first entry in :data:`PRESETS`,
-    and continuously polls user input, updates RDS every :data:`RDS_POLL_MS`,
-    and refreshes the OLED on state changes or every :data:`REFRESH_MS`.
+    and :class:`oled_ui.OLEDUI`, tunes to the first entry in :data:`PRESETS`
+    (``88.3 MHz``), sets :data:`config.START_VOLUME`, and runs the main loop:
+
+    * Polls :meth:`rotary_encoder.RotaryEncoder.read` every 5 ms.
+    * Cycles :data:`MODES` on button press; adjusts volume, steps through
+      :data:`PRESETS`, or invokes :meth:`si4703.Si4703.seek` on rotation.
+    * Polls :meth:`si4703.Si4703.read_rds` every :data:`RDS_POLL_MS` (25 ms).
+    * Calls :meth:`oled_ui.OLEDUI.render` immediately on state/RDS changes and
+      at least every :data:`REFRESH_MS` (1000 ms) to keep RSSI current.
     """
     radio = Si4703()
     enc = RotaryEncoder()
