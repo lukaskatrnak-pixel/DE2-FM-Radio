@@ -51,6 +51,7 @@ The receiver runs MicroPython on a **Raspberry Pi Pico W** and:
 * **Indoor reception:** Weak indoor signals lower RSSI and cause RDS bit errors, which can prevent station names from decoding or cause `SEEK` to skip stations below `SEEK_THRESHOLD = 20`.
 * **Polling & seek wait:** Very fast encoder rotation can occasionally miss steps at 5 ms polling; hardware `SEEK` waits for the `STC` flag (up to 10 s timeout) while displaying `SEEKING...`.
 * **Presets:** Stored in `src/main.py` rather than non-volatile flash.
+* **No station saving or persistent state:** `SEEK` mode only tunes to the next strong station up or down and does not store found stations anywhere. Switching back to `STN` returns to the hardcoded Brno presets, and power-cycling the Pico W always resets the receiver to `88.3 MHz`, volume `5`, mode `VOL`.
 
 ---
 
