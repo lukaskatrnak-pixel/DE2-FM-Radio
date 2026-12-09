@@ -7,7 +7,7 @@
 FM Radio Receiver embedded systems term project for the **Digital Electronics 2 (DE2)** course at the **Faculty of Electrical Engineering and Communication (FEEC), Brno University of Technology (BUT)**.
 
 ### Presentation & Deliverables
-* **Project Poster (A3):** [docs/poster.pdf](docs/poster.pdf) *(to be added)*
+* **Project Poster (A3):** [docs/poster.pdf](docs/poster.pdf) 
 * **Demonstration Video:** [Watch Demo Video](https://youtu.be/GRgLFLtUM10)
 * **Step-by-Step Guide:** [docs/how_it_works.md](docs/how_it_works.md)
 
