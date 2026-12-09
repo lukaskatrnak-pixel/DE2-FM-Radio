@@ -17,7 +17,7 @@ FM Radio Receiver embedded systems term project for the **Digital Electronics 2 
 
 | Name | Role |
 |---|---|
-| **Lukáš Katrňák** | README, documentation, schematic |
+| **Lukáš Katrňák** | README, Sphinx & technical documentation, schematic |
 | **Aitken Alisher** | Source code, drivers |
 | **Murat Assiya** | Poster, design |
 
