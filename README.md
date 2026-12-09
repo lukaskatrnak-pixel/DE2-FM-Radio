@@ -258,7 +258,7 @@ Each hardware component was tested independently using scripts in `tests/` prior
 - [x] **Extensions:** Station presets, auto-seek (`SEEK`), and live RDS decoding.
 - [x] **Design:** Block diagram, schematic (`images/schema.svg`), and pin mapping.
 - [x] **Documentation:** Verify local Sphinx HTML build (`docs/_build/html`) and finalize README.
-- [ ] **Deliverables:** A3 poster (`docs/poster.pdf`) and demonstration video link.
+- [x] **Deliverables:** A3 poster (`docs/poster.pdf`) and demonstration video link.
 
 ---
 
